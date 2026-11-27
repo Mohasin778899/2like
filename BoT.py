@@ -2,7 +2,8 @@ import time
 import json
 import requests
 import urllib3
-from http.server import BaseHTTPRequestHandler
+import os
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse, parse_qs
 from Crypto.Cipher import AES
 
@@ -286,7 +287,7 @@ def send_like(jwt, uid, server):
     return False, err
 
 
-# ---------------- Vercel handler ----------------
+# ---------------- API Handler ----------------
 
 def give_like(uid, pwd, target):
     """Perform one like. Returns dict."""
@@ -325,7 +326,6 @@ class handler(BaseHTTPRequestHandler):
 
         # Health check
         if path in ("", "/", "/api", "/api/like"):
-            # Only /api/like (or root) with params does real work
             pass
 
         uid = (q.get("uid") or [None])[0]
@@ -364,3 +364,18 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "*")
         self.end_headers()
+
+
+# ---------------- SERVER STARTUP ----------------
+if __name__ == "__main__":
+    # Render requires binding to 0.0.0.0 and using the PORT env variable
+    port = int(os.environ.get("PORT", 10000))
+    server_address = ("0.0.0.0", port)
+    httpd = HTTPServer(server_address, handler)
+    print(f"Starting server on port {port}...")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    httpd.server_close()
+    print("Server stopped.")
